@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>颜色转换工具（双向转换）</title>
+    <style>
+        /* === 全局重置 === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+            color: #e8e8e8;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: #131313;
+            border-radius: 24px;
+            padding: 30px 35px 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            align-self: flex-start;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            color: #cccccc;
+            margin-bottom: 28px;
+            text-align: center;
+            border-bottom: 1px solid #2a2a2a;
+            padding-bottom: 16px;
+        }
+        h1 span {
+            color: #7fdbff;
+            font-weight: 300;
+        }
+
+        /* === 顶部：预览 + 滑动条 === */
+        .top-row {
+            display: flex;
+            gap: 30px;
+            align-items: stretch;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .preview-wrap {
+            flex: 0 0 180px;
+            min-height: 180px;
+            border-radius: 16px;
+            background: #1e1e1e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #2a2a2a;
+            position: relative;
+            overflow: hidden;
+        }
+        .preview-wrap .color-preview {
+            width: 100%;
+            height: 100%;
+            min-height: 180px;
+            border-radius: 16px;
+            background: #808B8A;
+            transition: background 0.05s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+            font-size: 13px;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.7);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+            letter-spacing: 0.3px;
+        }
+        .preview-wrap .color-preview .rgb-label {
+            background: rgba(0, 0, 0, 0.55);
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sliders-wrap {
+            flex: 1;
+            min-width: 220px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .slider-group .label {
+            width: 20px;
+            font-weight: 700;
+            font-size: 16px;
+            text-align: right;
+            letter-spacing: 0.5px;
+        }
+        .slider-group .label-r {
+            color: #ff4d4d;
+        }
+        .slider-group .label-g {
+            color: #4dff4d;
+        }
+        .slider-group .label-b {
+            color: #4d4dff;
+        }
+        .slider-group input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 4px;
+            outline: none;
+            background: #2a2a2a;
+            transition: background 0.1s;
+            cursor: pointer;
+        }
+        .slider-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            cursor: pointer;
+            border: 2px solid #2a2a2a;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.15);
+            transition: 0.1s;
+        }
+        .slider-group input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+        }
+        .slider-group input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            cursor: pointer;
+            border: 2px solid #2a2a2a;
+        }
+        .slider-group .val {
+            width: 42px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 600;
+            color: #d0d0d0;
+            font-variant-numeric: tabular-nums;
+            background: #1e1e1e;
+            padding: 2px 0;
+            border-radius: 6px;
+            border: 1px solid #2a2a2a;
+        }
+
+        /* === 颜色空间卡片 === */
+        .space-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .space-card {
+            background: #181818;
+            border-radius: 14px;
+            padding: 14px 20px;
+            border: 1px solid #262626;
+            transition: border-color 0.2s;
+        }
+        .space-card:hover {
+            border-color: #3a3a3a;
+        }
+
+        .space-header {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px 18px;
+        }
+
+        .space-name {
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: 0.5px;
+            color: #b0b0b0;
+            min-width: 60px;
+        }
+
+        /* 值区域 — 包含输入框 */
+        .space-values {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 10px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #e0e0e0;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.3px;
+        }
+
+        .space-values .val-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .space-values .val-label {
+            color: #aaa;
+            font-weight: 400;
+            margin-right: 1px;
+        }
+
+        .space-values input[type="number"],
+        .space-values input[type="text"] {
+            width: 52px;
+            background: #0f0f0f;
+            border: 1px solid #2a2a2a;
+            border-radius: 6px;
+            color: #e8e8e8;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            padding: 2px 4px;
+            text-align: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+            height: 30px;
+        }
+        .space-values input[type="number"]:focus,
+        .space-values input[type="text"]:focus {
+            border-color: #7fdbff;
+            box-shadow: 0 0 0 2px rgba(127, 219, 255, 0.2);
+        }
+
+        .space-values input[type="number"]::-webkit-inner-spin-button,
+        .space-values input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .space-values input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* 特殊宽度 */
+        .space-values .hex-input,
+        .space-values .rgb565-input {
+            width: 120px;
+            font-size: 15px;
+            letter-spacing: 1px;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+        }
+
+        .space-values .unit {
+            color: #888;
+            font-weight: 400;
+            font-size: 14px;
+            margin-left: 1px;
+        }
+
+        /* 颜色强调 */
+        .space-card.hsv .space-name {
+            color: #ff9f9f;
+        }
+        .space-card.hsl .space-name {
+            color: #9fd4ff;
+        }
+        .space-card.cmyk .space-name {
+            color: #ffb347;
+        }
+        .space-card.hex .space-name {
+            color: #a8e6cf;
+        }
+        .space-card.rgb565 .space-name {
+            color: #ffb3ba;
+        }
+
+        .space-values .hl {
+            color: #7fdbff;
+            font-weight: 600;
+        }
+        .space-values .hl-cmyk {
+            color: #ffb347;
+        }
+        .space-values .hl-hex {
+            color: #a8e6cf;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+        }
+        .space-values .hl-rgb565 {
+            color: #ffb3ba;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+        }
+
+        /* 公式 */
+        .space-formula {
+            margin-top: 6px;
+            font-size: 13px;
+            color: #7a7a7a;
+            line-height: 1.7;
+            padding: 6px 12px;
+            background: #0f0f0f;
+            border-radius: 8px;
+            border-left: 3px solid #2a2a2a;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .space-formula .fn {
+            color: #a8a8a8;
+        }
+        .space-formula .fn-key {
+            color: #7fdbff;
+        }
+        .space-formula .fn-val {
+            color: #e8c77a;
+        }
+        .space-formula .fn-op {
+            color: #d0d0d0;
+        }
+
+        /* === 响应式 === */
+        @media (max-width: 700px) {
+            .container {
+                padding: 18px 16px 28px;
+            }
+            .top-row {
+                flex-direction: column;
+                gap: 18px;
+            }
+            .preview-wrap {
+                flex: 0 0 auto;
+                min-height: 140px;
+            }
+            .preview-wrap .color-preview {
+                min-height: 140px;
+            }
+            .sliders-wrap {
+                gap: 10px;
+            }
+            .space-card {
+                padding: 12px 14px;
+            }
+            .space-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+            .space-values {
+                font-size: 15px;
+                gap: 4px 6px;
+            }
+            .space-values input[type="number"] {
+                width: 44px;
+                font-size: 13px;
+            }
+            .space-values .hex-input,
+            .space-values .rgb565-input {
+                width: 100px;
+            }
+            .space-formula {
+                font-size: 12px;
+                padding: 5px 10px;
+            }
+            .slider-group .val {
+                width: 36px;
+                font-size: 13px;
+            }
+            h1 {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .container {
+                padding: 12px 10px 20px;
+            }
+            .preview-wrap {
+                min-height: 100px;
+            }
+            .preview-wrap .color-preview {
+                min-height: 100px;
+                font-size: 11px;
+            }
+            .space-values {
+                font-size: 13px;
+            }
+            .space-values input[type="number"] {
+                width: 38px;
+                font-size: 12px;
+                height: 26px;
+            }
+            .space-values .hex-input,
+            .space-values .rgb565-input {
+                width: 80px;
+                font-size: 12px;
+            }
+            .space-formula {
+                font-size: 11px;
+            }
+            .slider-group .label {
+                width: 16px;
+                font-size: 14px;
+            }
+            .slider-group .val {
+                width: 32px;
+                font-size: 12px;
+            }
+        }
+
+        /* 提示 */
+        .hint {
+            color: #555;
+            font-size: 12px;
+            margin-top: 6px;
+            text-align: center;
+            border-top: 1px solid #1f1f1f;
+            padding-top: 12px;
+            letter-spacing: 0.5px;
+        }
+        .hint span {
+            color: #7fdbff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 颜色转换 · <span>双向互转</span></h1>
+
+        <!-- 顶部：预览 + RGB 滑块 -->
+        <div class="top-row">
+            <div class="preview-wrap">
+                <div class="color-preview" id="previewBlock">
+                    <span class="rgb-label" id="previewLabel">#808B8A</span>
+                </div>
+            </div>
+            <div class="sliders-wrap">
+                <div class="slider-group">
+                    <span class="label label-r">R</span>
+                    <input type="range" id="sliderR" min="0" max="255" value="128">
+                    <span class="val" id="valR">128</span>
+                </div>
+                <div class="slider-group">
+                    <span class="label label-g">G</span>
+                    <input type="range" id="sliderG" min="0" max="255" value="139">
+                    <span class="val" id="valG">139</span>
+                </div>
+                <div class="slider-group">
+                    <span class="label label-b">B</span>
+                    <input type="range" id="sliderB" min="0" max="255" value="138">
+                    <span class="val" id="valB">138</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 颜色空间卡片 -->
+        <div class="space-list">
+
+            <!-- HSV -->
+            <div class="space-card hsv" data-format="hsv">
+                <div class="space-header">
+                    <span class="space-name">HSV</span>
+                    <span class="space-values" id="hsvValues">
+                        <span class="val-group">
+                            <span class="val-label">H</span>
+                            <input type="number" class="hsv-input" data-role="h" min="0" max="360" step="1" value="120">
+                            <span class="unit">°</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">S</span>
+                            <input type="number" class="hsv-input" data-role="s" min="0" max="100" step="1" value="80">
+                            <span class="unit">%</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">V</span>
+                            <input type="number" class="hsv-input" data-role="v" min="0" max="100" step="1" value="50">
+                            <span class="unit">%</span>
+                        </span>
+                    </span>
+                </div>
+                <div class="space-formula" id="hsvFormula">
+                    <span class="fn">公式：</span>
+                    <span class="fn-key">max</span> = max(R, G, B) / 255 &nbsp; <span class="fn-key">min</span> = min(R, G, B) / 255<br>
+                    V = <span class="fn-val">max</span> × 100% &nbsp; S = (max − min) / max × 100% &nbsp; (max &gt; 0)<br>
+                    H = 60° × [(G − B) / (max − min)] mod 360 &nbsp; (当 max = R)<br>
+                    H = 60° × [2 + (B − R) / (max − min)] &nbsp; (当 max = G)<br>
+                    H = 60° × [4 + (R − G) / (max − min)] &nbsp; (当 max = B)
+                </div>
+            </div>
+
+            <!-- HSL -->
+            <div class="space-card hsl" data-format="hsl">
+                <div class="space-header">
+                    <span class="space-name">HSL</span>
+                    <span class="space-values" id="hslValues">
+                        <span class="val-group">
+                            <span class="val-label">H</span>
+                            <input type="number" class="hsl-input" data-role="h" min="0" max="360" step="1" value="120">
+                            <span class="unit">°</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">S</span>
+                            <input type="number" class="hsl-input" data-role="s" min="0" max="100" step="1" value="80">
+                            <span class="unit">%</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">L</span>
+                            <input type="number" class="hsl-input" data-role="l" min="0" max="100" step="1" value="50">
+                            <span class="unit">%</span>
+                        </span>
+                    </span>
+                </div>
+                <div class="space-formula" id="hslFormula">
+                    <span class="fn">公式：</span>
+                    <span class="fn-key">max</span> = max(R, G, B) / 255 &nbsp; <span class="fn-key">min</span> = min(R, G, B) / 255<br>
+                    L = (max + min) / 2 × 100%<br>
+                    S = (max − min) / (1 − |2L − 1|) × 100% &nbsp; (max ≠ min)<br>
+                    H 同 HSV 计算方式
+                </div>
+            </div>
+
+            <!-- CMYK -->
+            <div class="space-card cmyk" data-format="cmyk">
+                <div class="space-header">
+                    <span class="space-name">CMYK</span>
+                    <span class="space-values" id="cmykValues">
+                        <span class="val-group">
+                            <span class="val-label">C</span>
+                            <input type="number" class="cmyk-input" data-role="c" min="0" max="100" step="1" value="0">
+                            <span class="unit">%</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">M</span>
+                            <input type="number" class="cmyk-input" data-role="m" min="0" max="100" step="1" value="0">
+                            <span class="unit">%</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">Y</span>
+                            <input type="number" class="cmyk-input" data-role="y" min="0" max="100" step="1" value="0">
+                            <span class="unit">%</span>
+                        </span>
+                        <span class="val-group">
+                            <span class="val-label">K</span>
+                            <input type="number" class="cmyk-input" data-role="k" min="0" max="100" step="1" value="0">
+                            <span class="unit">%</span>
+                        </span>
+                    </span>
+                </div>
+                <div class="space-formula" id="cmykFormula">
+                    <span class="fn">公式：</span>
+                    C = 1 − R / 255 &nbsp; M = 1 − G / 255 &nbsp; Y = 1 − B / 255<br>
+                    K = min(C, M, Y)<br>
+                    C = (C − K) / (1 − K) × 100% &nbsp; (K &lt; 1)<br>
+                    M = (M − K) / (1 − K) × 100% &nbsp; (K &lt; 1)<br>
+                    Y = (Y − K) / (1 − K) × 100% &nbsp; (K &lt; 1)<br>
+                    K = K × 100%
+                </div>
+            </div>
+
+            <!-- HEX -->
+            <div class="space-card hex" data-format="hex">
+                <div class="space-header">
+                    <span class="space-name">HEX</span>
+                    <span class="space-values" id="hexValues">
+                        <span class="val-group">
+                            <input type="text" class="hex-input" data-role="hex" value="0x808B8A" spellcheck="false">
+                        </span>
+                    </span>
+                </div>
+                <div class="space-formula" id="hexFormula">
+                    <span class="fn">公式：</span>
+                    HEX = 0x + <span class="fn-key">R</span> 的两位十六进制 + <span class="fn-key">G</span> 的两位十六进制 + <span class="fn-key">B</span> 的两位十六进制<br>
+                    例：R = 128 → 0x80 &nbsp; G = 139 → 0x8B &nbsp; B = 138 → 0x8A
+                </div>
+            </div>
+
+            <!-- RGB565 -->
+            <div class="space-card rgb565" data-format="rgb565">
+                <div class="space-header">
+                    <span class="space-name">RGB565</span>
+                    <span class="space-values" id="rgb565Values">
+                        <span class="val-group">
+                            <input type="text" class="rgb565-input" data-role="rgb565" value="0x58D3" spellcheck="false">
+                        </span>
+                    </span>
+                </div>
+                <div class="space-formula" id="rgb565Formula">
+                    <span class="fn">公式：</span>
+                    R5 = R &gt;&gt; 3 &nbsp; (取高5位) &nbsp; G6 = G &gt;&gt; 2 &nbsp; (取高6位) &nbsp; B5 = B &gt;&gt; 3 &nbsp; (取高5位)<br>
+                    RGB565 = (R5 &lt;&lt; 11) | (G6 &lt;&lt; 5) | B5 &nbsp; → 显示为 0x + 4 位十六进制
+                </div>
+            </div>
+
+        </div><!-- /space-list -->
+
+        <div class="hint">💡 编辑任意颜色格式的值，所有格式将同步更新 · 支持 <span>RGB → HSV → HSL → CMYK → HEX → RGB565</span> 双向转换</div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ============ DOM 引用 ============
+            const sliderR = document.getElementById('sliderR');
+            const sliderG = document.getElementById('sliderG');
+            const sliderB = document.getElementById('sliderB');
+            const valR = document.getElementById('valR');
+            const valG = document.getElementById('valG');
+            const valB = document.getElementById('valB');
+            const previewBlock = document.getElementById('previewBlock');
+            const previewLabel = document.getElementById('previewLabel');
+
+            // 所有输入框组
+            const hsvInputs = document.querySelectorAll('.hsv-input');
+            const hslInputs = document.querySelectorAll('.hsl-input');
+            const cmykInputs = document.querySelectorAll('.cmyk-input');
+            const hexInput = document.querySelector('.hex-input');
+            const rgb565Input = document.querySelector('.rgb565-input');
+
+            // ============ 转换函数库 ============
+
+            // ---- RGB -> HSV (已有) ----
+            function rgbToHsv(r, g, b) {
+                const rr = r / 255,
+                    gg = g / 255,
+                    bb = b / 255;
+                const max = Math.max(rr, gg, bb),
+                    min = Math.min(rr, gg, bb);
+                const diff = max - min;
+                let h = 0,
+                    s = 0,
+                    v = max;
+                if (max !== 0) s = diff / max;
+                if (diff !== 0) {
+                    if (max === rr) h = 60 * ((gg - bb) / diff);
+                    else if (max === gg) h = 60 * (2 + (bb - rr) / diff);
+                    else if (max === bb) h = 60 * (4 + (rr - gg) / diff);
+                    if (h < 0) h += 360;
+                }
+                return { h: Math.round(h), s: Math.round(s * 100), v: Math.round(v * 100) };
+            }
+
+            // ---- HSV -> RGB ----
+            function hsvToRgb(h, s, v) {
+                h = Math.max(0, Math.min(360, h));
+                s = Math.max(0, Math.min(100, s)) / 100;
+                v = Math.max(0, Math.min(100, v)) / 100;
+                const c = v * s;
+                const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+                const m = v - c;
+                let r, g, b;
+                if (h >= 0 && h < 60) { r = c;
+                    g = x;
+                    b = 0; } else if (h >= 60 && h < 120) { r = x;
+                    g = c;
+                    b = 0; } else if (h >= 120 && h < 180) { r = 0;
+                    g = c;
+                    b = x; } else if (h >= 180 && h < 240) { r = 0;
+                    g = x;
+                    b = c; } else if (h >= 240 && h < 300) { r = x;
+                    g = 0;
+                    b = c; } else { r = c;
+                    g = 0;
+                    b = x; }
+                return {
+                    r: Math.round((r + m) * 255),
+                    g: Math.round((g + m) * 255),
+                    b: Math.round((b + m) * 255)
+                };
+            }
+
+            // ---- RGB -> HSL ----
+            function rgbToHsl(r, g, b) {
+                const rr = r / 255,
+                    gg = g / 255,
+                    bb = b / 255;
+                const max = Math.max(rr, gg, bb),
+                    min = Math.min(rr, gg, bb);
+                const diff = max - min;
+                let h = 0,
+                    s = 0,
+                    l = (max + min) / 2;
+                if (diff !== 0) {
+                    s = diff / (1 - Math.abs(2 * l - 1));
+                    if (max === rr) h = 60 * ((gg - bb) / diff);
+                    else if (max === gg) h = 60 * (2 + (bb - rr) / diff);
+                    else if (max === bb) h = 60 * (4 + (rr - gg) / diff);
+                    if (h < 0) h += 360;
+                }
+                return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+            }
+
+            // ---- HSL -> RGB ----
+            function hslToRgb(h, s, l) {
+                h = Math.max(0, Math.min(360, h));
+                s = Math.max(0, Math.min(100, s)) / 100;
+                l = Math.max(0, Math.min(100, l)) / 100;
+                if (s === 0) {
+                    const v = Math.round(l * 255);
+                    return { r: v, g: v, b: v };
+                }
+                const temp2 = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                const temp1 = 2 * l - temp2;
+                const hueToRgb = (t1, t2, hue) => {
+                    if (hue < 0) hue += 360;
+                    if (hue >= 360) hue -= 360;
+                    if (hue < 60) return t1 + (t2 - t1) * hue / 60;
+                    if (hue < 180) return t2;
+                    if (hue < 240) return t1 + (t2 - t1) * (240 - hue) / 60;
+                    return t1;
+                };
+                const hr = h / 360;
+                const r = hueToRgb(temp1, temp2, hr * 360 + 0);
+                const g = hueToRgb(temp1, temp2, hr * 360 + 120);
+                const b = hueToRgb(temp1, temp2, hr * 360 + 240);
+                return {
+                    r: Math.round(r * 255),
+                    g: Math.round(g * 255),
+                    b: Math.round(b * 255)
+                };
+            }
+
+            // ---- RGB -> CMYK ----
+            function rgbToCmyk(r, g, b) {
+                let c = 1 - r / 255,
+                    m = 1 - g / 255,
+                    y = 1 - b / 255;
+                let k = Math.min(c, m, y);
+                if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+                c = (c - k) / (1 - k);
+                m = (m - k) / (1 - k);
+                y = (y - k) / (1 - k);
+                return {
+                    c: Math.round(c * 100),
+                    m: Math.round(m * 100),
+                    y: Math.round(y * 100),
+                    k: Math.round(k * 100)
+                };
+            }
+
+            // ---- CMYK -> RGB ----
+            function cmykToRgb(c, m, y, k) {
+                c = Math.max(0, Math.min(100, c)) / 100;
+                m = Math.max(0, Math.min(100, m)) / 100;
+                y = Math.max(0, Math.min(100, y)) / 100;
+                k = Math.max(0, Math.min(100, k)) / 100;
+                return {
+                    r: Math.round(255 * (1 - c) * (1 - k)),
+                    g: Math.round(255 * (1 - m) * (1 - k)),
+                    b: Math.round(255 * (1 - y) * (1 - k))
+                };
+            }
+
+            // ---- RGB -> HEX ----
+            function rgbToHex(r, g, b) {
+                const toHex = (v) => v.toString(16).toUpperCase().padStart(2, '0');
+                return '0x' + toHex(r) + toHex(g) + toHex(b);
+            }
+
+            // ---- HEX -> RGB ----
+            function hexToRgb(hex) {
+                let str = hex.trim();
+                if (str.startsWith('0x') || str.startsWith('0X')) {
+                    str = str.slice(2);
+                }
+                if (str.length !== 6) return null;
+                const r = parseInt(str.slice(0, 2), 16);
+                const g = parseInt(str.slice(2, 4), 16);
+                const b = parseInt(str.slice(4, 6), 16);
+                if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+                return { r, g, b };
+            }
+
+            // ---- RGB -> RGB565 ----
+            function rgbToRgb565(r, g, b) {
+                const r5 = r >> 3;
+                const g6 = g >> 2;
+                const b5 = b >> 3;
+                const val = (r5 << 11) | (g6 << 5) | b5;
+                return '0x' + val.toString(16).toUpperCase().padStart(4, '0');
+            }
+
+            // ---- RGB565 -> RGB ----
+            function rgb565ToRgb(val) {
+                let v = val;
+                if (typeof val === 'string') {
+                    let str = val.trim();
+                    if (str.startsWith('0x') || str.startsWith('0X')) {
+                        str = str.slice(2);
+                    }
+                    v = parseInt(str, 16);
+                    if (isNaN(v)) return null;
+                }
+                const r = ((v >> 11) & 0x1F) << 3;
+                const g = ((v >> 5) & 0x3F) << 2;
+                const b = (v & 0x1F) << 3;
+                return { r, g, b };
+            }
+
+            // ============ 核心更新函数 ============
+
+            let updating = false; // 防止循环
+
+            function updateAllFromRGB(r, g, b, source) {
+                if (updating) return;
+                updating = true;
+
+                // 限制范围
+                r = Math.max(0, Math.min(255, Math.round(r)));
+                g = Math.max(0, Math.min(255, Math.round(g)));
+                b = Math.max(0, Math.min(255, Math.round(b)));
+
+                // ---- 更新 RGB 滑块 ----
+                sliderR.value = r;
+                sliderG.value = g;
+                sliderB.value = b;
+                valR.textContent = r;
+                valG.textContent = g;
+                valB.textContent = b;
+
+                // ---- 更新预览 ----
+                const hexColor = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+                previewBlock.style.background = hexColor;
+                previewLabel.textContent = hexColor.toUpperCase();
+                const brightness = (r * 0.299 + g * 0.587 + b * 0.114);
+                previewLabel.style.color = brightness > 140 ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.85)';
+
+                // ---- 更新滑块轨道 ----
+                updateSliderBackground(sliderR, r, '#ff4d4d');
+                updateSliderBackground(sliderG, g, '#4dff4d');
+                updateSliderBackground(sliderB, b, '#4d4dff');
+
+                // ---- HSV ----
+                const hsv = rgbToHsv(r, g, b);
+                if (source !== 'hsv') {
+                    hsvInputs.forEach(inp => {
+                        const role = inp.dataset.role;
+                        if (role === 'h') inp.value = hsv.h;
+                        else if (role === 's') inp.value = hsv.s;
+                        else if (role === 'v') inp.value = hsv.v;
+                    });
+                }
+
+                // ---- HSL ----
+                const hsl = rgbToHsl(r, g, b);
+                if (source !== 'hsl') {
+                    hslInputs.forEach(inp => {
+                        const role = inp.dataset.role;
+                        if (role === 'h') inp.value = hsl.h;
+                        else if (role === 's') inp.value = hsl.s;
+                        else if (role === 'l') inp.value = hsl.l;
+                    });
+                }
+
+                // ---- CMYK ----
+                const cmyk = rgbToCmyk(r, g, b);
+                if (source !== 'cmyk') {
+                    cmykInputs.forEach(inp => {
+                        const role = inp.dataset.role;
+                        if (role === 'c') inp.value = cmyk.c;
+                        else if (role === 'm') inp.value = cmyk.m;
+                        else if (role === 'y') inp.value = cmyk.y;
+                        else if (role === 'k') inp.value = cmyk.k;
+                    });
+                }
+
+                // ---- HEX ----
+                if (source !== 'hex') {
+                    hexInput.value = rgbToHex(r, g, b);
+                }
+
+                // ---- RGB565 ----
+                if (source !== 'rgb565') {
+                    rgb565Input.value = rgbToRgb565(r, g, b);
+                }
+
+                updating = false;
+            }
+
+            // ---- 从特定格式读取并更新 ----
+            function updateFromHSV() {
+                if (updating) return;
+                const h = parseFloat(document.querySelector('.hsv-input[data-role="h"]').value);
+                const s = parseFloat(document.querySelector('.hsv-input[data-role="s"]').value);
+                const v = parseFloat(document.querySelector('.hsv-input[data-role="v"]').value);
+                if (isNaN(h) || isNaN(s) || isNaN(v)) return;
+                const rgb = hsvToRgb(h, s, v);
+                updateAllFromRGB(rgb.r, rgb.g, rgb.b, 'hsv');
+            }
+
+            function updateFromHSL() {
+                if (updating) return;
+                const h = parseFloat(document.querySelector('.hsl-input[data-role="h"]').value);
+                const s = parseFloat(document.querySelector('.hsl-input[data-role="s"]').value);
+                const l = parseFloat(document.querySelector('.hsl-input[data-role="l"]').value);
+                if (isNaN(h) || isNaN(s) || isNaN(l)) return;
+                const rgb = hslToRgb(h, s, l);
+                updateAllFromRGB(rgb.r, rgb.g, rgb.b, 'hsl');
+            }
+
+            function updateFromCMYK() {
+                if (updating) return;
+                const c = parseFloat(document.querySelector('.cmyk-input[data-role="c"]').value);
+                const m = parseFloat(document.querySelector('.cmyk-input[data-role="m"]').value);
+                const y = parseFloat(document.querySelector('.cmyk-input[data-role="y"]').value);
+                const k = parseFloat(document.querySelector('.cmyk-input[data-role="k"]').value);
+                if (isNaN(c) || isNaN(m) || isNaN(y) || isNaN(k)) return;
+                const rgb = cmykToRgb(c, m, y, k);
+                updateAllFromRGB(rgb.r, rgb.g, rgb.b, 'cmyk');
+            }
+
+            function updateFromHEX() {
+                if (updating) return;
+                const val = hexInput.value.trim();
+                if (!val) return;
+                const rgb = hexToRgb(val);
+                if (!rgb) return;
+                updateAllFromRGB(rgb.r, rgb.g, rgb.b, 'hex');
+            }
+
+            function updateFromRGB565() {
+                if (updating) return;
+                const val = rgb565Input.value.trim();
+                if (!val) return;
+                const rgb = rgb565ToRgb(val);
+                if (!rgb) return;
+                updateAllFromRGB(rgb.r, rgb.g, rgb.b, 'rgb565');
+            }
+
+            // ---- 滑块轨道渐变色 ----
+            function updateSliderBackground(slider, val, color) {
+                const percent = (val / 255) * 100;
+                const dark = '#1a1a1a';
+                slider.style.background = `linear-gradient(to right, ${dark} 0%, ${color} ${percent}%, ${dark} ${percent}%)`;
+            }
+
+            // ============ 事件绑定 ============
+
+            // ---- RGB 滑块 ----
+            sliderR.addEventListener('input', () => {
+                const r = parseInt(sliderR.value, 10);
+                const g = parseInt(sliderG.value, 10);
+                const b = parseInt(sliderB.value, 10);
+                updateAllFromRGB(r, g, b, 'rgb');
+            });
+            sliderG.addEventListener('input', () => {
+                const r = parseInt(sliderR.value, 10);
+                const g = parseInt(sliderG.value, 10);
+                const b = parseInt(sliderB.value, 10);
+                updateAllFromRGB(r, g, b, 'rgb');
+            });
+            sliderB.addEventListener('input', () => {
+                const r = parseInt(sliderR.value, 10);
+                const g = parseInt(sliderG.value, 10);
+                const b = parseInt(sliderB.value, 10);
+                updateAllFromRGB(r, g, b, 'rgb');
+            });
+
+            // ---- HSV 输入 ----
+            hsvInputs.forEach(inp => {
+                inp.addEventListener('input', updateFromHSV);
+                inp.addEventListener('change', updateFromHSV);
+            });
+
+            // ---- HSL 输入 ----
+            hslInputs.forEach(inp => {
+                inp.addEventListener('input', updateFromHSL);
+                inp.addEventListener('change', updateFromHSL);
+            });
+
+            // ---- CMYK 输入 ----
+            cmykInputs.forEach(inp => {
+                inp.addEventListener('input', updateFromCMYK);
+                inp.addEventListener('change', updateFromCMYK);
+            });
+
+            // ---- HEX 输入 ----
+            hexInput.addEventListener('input', updateFromHEX);
+            hexInput.addEventListener('change', updateFromHEX);
+
+            // ---- RGB565 输入 ----
+            rgb565Input.addEventListener('input', updateFromRGB565);
+            rgb565Input.addEventListener('change', updateFromRGB565);
+
+            // ---- 滚轮支持（滑块微调） ----
+            [sliderR, sliderG, sliderB].forEach(slider => {
+                slider.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const dir = e.deltaY > 0 ? -1 : 1;
+                    let val = parseInt(slider.value, 10) + dir * 2;
+                    val = Math.max(0, Math.min(255, val));
+                    slider.value = val;
+                    const r = parseInt(sliderR.value, 10);
+                    const g = parseInt(sliderG.value, 10);
+                    const b = parseInt(sliderB.value, 10);
+                    updateAllFromRGB(r, g, b, 'rgb');
+                }, { passive: false });
+            });
+
+            // ---- 双击数值编辑（RGB数值） ----
+            [valR, valG, valB].forEach((el, idx) => {
+                const slider = [sliderR, sliderG, sliderB][idx];
+                el.addEventListener('dblclick', () => {
+                    const current = parseInt(slider.value, 10);
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.min = 0;
+                    input.max = 255;
+                    input.value = current;
+                    input.style.width = '48px';
+                    input.style.background = '#1e1e1e';
+                    input.style.color = '#e0e0e0';
+                    input.style.border = '1px solid #3a3a3a';
+                    input.style.borderRadius = '6px';
+                    input.style.textAlign = 'center';
+                    input.style.fontSize = '14px';
+                    input.style.fontWeight = '600';
+                    input.style.outline = 'none';
+                    input.style.padding = '2px 0';
+                    el.replaceWith(input);
+                    input.focus();
+                    input.select();
+                    const done = () => {
+                        let v = parseInt(input.value, 10);
+                        if (isNaN(v)) v = 0;
+                        v = Math.max(0, Math.min(255, v));
+                        slider.value = v;
+                        const r = parseInt(sliderR.value, 10);
+                        const g = parseInt(sliderG.value, 10);
+                        const b = parseInt(sliderB.value, 10);
+                        updateAllFromRGB(r, g, b, 'rgb');
+                        const span = document.createElement('span');
+                        span.className = 'val';
+                        span.textContent = v;
+                        input.replaceWith(span);
+                        span.addEventListener('dblclick', arguments.callee);
+                    };
+                    input.addEventListener('blur', done);
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') { input.blur();
+                            e.preventDefault(); }
+                        if (e.key === 'Escape') { input.value = current;
+                            input.blur();
+                            e.preventDefault(); }
+                    });
+                });
+            });
+
+            // ============ 初始化 ============
+            // 设置初始值 #808B8A
+            const initR = 128,
+                initG = 139,
+                initB = 138;
+            // 先设滑块值
+            sliderR.value = initR;
+            sliderG.value = initG;
+            sliderB.value = initB;
+            // 再用全量更新（会同步所有格式）
+            updateAllFromRGB(initR, initG, initB, 'rgb');
+
+            console.log('🎨 颜色转换工具已加载 — 支持双向转换，编辑任意格式即可同步更新');
+        })();
+    </script>
+</body>
+</html>
