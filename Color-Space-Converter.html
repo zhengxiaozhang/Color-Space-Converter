@@ -158,8 +158,9 @@
             cursor: pointer;
             border: 2px solid #2a2a2a;
         }
-        .slider-group .val {
-            width: 42px;
+        /* RGB 数值输入框 */
+        .slider-group input.val {
+            width: 52px;
             text-align: center;
             font-size: 15px;
             font-weight: 600;
@@ -169,6 +170,19 @@
             padding: 2px 0;
             border-radius: 6px;
             border: 1px solid #2a2a2a;
+            outline: none;
+            transition: border-color 0.2s;
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        .slider-group input.val:focus {
+            border-color: #7fdbff;
+            box-shadow: 0 0 0 2px rgba(127, 219, 255, 0.2);
+        }
+        .slider-group input.val::-webkit-inner-spin-button,
+        .slider-group input.val::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         /* === 颜色空间卡片 === */
@@ -380,8 +394,8 @@
                 font-size: 12px;
                 padding: 5px 10px;
             }
-            .slider-group .val {
-                width: 36px;
+            .slider-group input.val {
+                width: 44px;
                 font-size: 13px;
             }
             h1 {
@@ -420,8 +434,8 @@
                 width: 16px;
                 font-size: 14px;
             }
-            .slider-group .val {
-                width: 32px;
+            .slider-group input.val {
+                width: 38px;
                 font-size: 12px;
             }
         }
@@ -456,17 +470,17 @@
                 <div class="slider-group">
                     <span class="label label-r">R</span>
                     <input type="range" id="sliderR" min="0" max="255" value="128">
-                    <span class="val" id="valR">128</span>
+                    <input type="number" class="val" id="valR" min="0" max="255" value="128" step="1">
                 </div>
                 <div class="slider-group">
                     <span class="label label-g">G</span>
                     <input type="range" id="sliderG" min="0" max="255" value="139">
-                    <span class="val" id="valG">139</span>
+                    <input type="number" class="val" id="valG" min="0" max="255" value="139" step="1">
                 </div>
                 <div class="slider-group">
                     <span class="label label-b">B</span>
                     <input type="range" id="sliderB" min="0" max="255" value="138">
-                    <span class="val" id="valB">138</span>
+                    <input type="number" class="val" id="valB" min="0" max="255" value="138" step="1">
                 </div>
             </div>
         </div>
@@ -637,7 +651,7 @@
 
             // ============ 转换函数库 ============
 
-            // ---- RGB -> HSV (已有) ----
+            // ---- RGB -> HSV ----
             function rgbToHsv(r, g, b) {
                 const rr = r / 255,
                     gg = g / 255,
@@ -832,9 +846,9 @@
                 sliderR.value = r;
                 sliderG.value = g;
                 sliderB.value = b;
-                valR.textContent = r;
-                valG.textContent = g;
-                valB.textContent = b;
+                valR.value = r;
+                valG.value = g;
+                valB.value = b;
 
                 // ---- 更新预览 ----
                 const hexColor = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -952,6 +966,26 @@
                 slider.style.background = `linear-gradient(to right, ${dark} 0%, ${color} ${percent}%, ${dark} ${percent}%)`;
             }
 
+            // ---- 从 RGB 输入框取值更新 ----
+            function updateFromRGBInputs() {
+                if (updating) return;
+                let r = parseInt(valR.value, 10);
+                let g = parseInt(valG.value, 10);
+                let b = parseInt(valB.value, 10);
+                if (isNaN(r)) r = 0;
+                if (isNaN(g)) g = 0;
+                if (isNaN(b)) b = 0;
+                r = Math.max(0, Math.min(255, r));
+                g = Math.max(0, Math.min(255, g));
+                b = Math.max(0, Math.min(255, b));
+                // 如果值与当前滑块不同，则更新
+                if (r !== parseInt(sliderR.value, 10) ||
+                    g !== parseInt(sliderG.value, 10) ||
+                    b !== parseInt(sliderB.value, 10)) {
+                    updateAllFromRGB(r, g, b, 'rgb');
+                }
+            }
+
             // ============ 事件绑定 ============
 
             // ---- RGB 滑块 ----
@@ -973,6 +1007,15 @@
                 const b = parseInt(sliderB.value, 10);
                 updateAllFromRGB(r, g, b, 'rgb');
             });
+
+            // ---- RGB 数值输入框 ----
+            valR.addEventListener('input', updateFromRGBInputs);
+            valG.addEventListener('input', updateFromRGBInputs);
+            valB.addEventListener('input', updateFromRGBInputs);
+            // 失焦时确保范围正确（已由updateFromRGBInputs处理）
+            valR.addEventListener('change', updateFromRGBInputs);
+            valG.addEventListener('change', updateFromRGBInputs);
+            valB.addEventListener('change', updateFromRGBInputs);
 
             // ---- HSV 输入 ----
             hsvInputs.forEach(inp => {
@@ -1000,12 +1043,12 @@
             rgb565Input.addEventListener('input', updateFromRGB565);
             rgb565Input.addEventListener('change', updateFromRGB565);
 
-            // ---- 滚轮支持（滑块微调） ----
+            // ---- 滚轮支持（滑块微调，步长改为 ±1） ----
             [sliderR, sliderG, sliderB].forEach(slider => {
                 slider.addEventListener('wheel', (e) => {
                     e.preventDefault();
                     const dir = e.deltaY > 0 ? -1 : 1;
-                    let val = parseInt(slider.value, 10) + dir * 2;
+                    let val = parseInt(slider.value, 10) + dir * 1;  // 步长改为 1
                     val = Math.max(0, Math.min(255, val));
                     slider.value = val;
                     const r = parseInt(sliderR.value, 10);
@@ -1015,53 +1058,11 @@
                 }, { passive: false });
             });
 
-            // ---- 双击数值编辑（RGB数值） ----
-            [valR, valG, valB].forEach((el, idx) => {
-                const slider = [sliderR, sliderG, sliderB][idx];
-                el.addEventListener('dblclick', () => {
-                    const current = parseInt(slider.value, 10);
-                    const input = document.createElement('input');
-                    input.type = 'number';
-                    input.min = 0;
-                    input.max = 255;
-                    input.value = current;
-                    input.style.width = '48px';
-                    input.style.background = '#1e1e1e';
-                    input.style.color = '#e0e0e0';
-                    input.style.border = '1px solid #3a3a3a';
-                    input.style.borderRadius = '6px';
-                    input.style.textAlign = 'center';
-                    input.style.fontSize = '14px';
-                    input.style.fontWeight = '600';
-                    input.style.outline = 'none';
-                    input.style.padding = '2px 0';
-                    el.replaceWith(input);
-                    input.focus();
-                    input.select();
-                    const done = () => {
-                        let v = parseInt(input.value, 10);
-                        if (isNaN(v)) v = 0;
-                        v = Math.max(0, Math.min(255, v));
-                        slider.value = v;
-                        const r = parseInt(sliderR.value, 10);
-                        const g = parseInt(sliderG.value, 10);
-                        const b = parseInt(sliderB.value, 10);
-                        updateAllFromRGB(r, g, b, 'rgb');
-                        const span = document.createElement('span');
-                        span.className = 'val';
-                        span.textContent = v;
-                        input.replaceWith(span);
-                        span.addEventListener('dblclick', arguments.callee);
-                    };
-                    input.addEventListener('blur', done);
-                    input.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') { input.blur();
-                            e.preventDefault(); }
-                        if (e.key === 'Escape') { input.value = current;
-                            input.blur();
-                            e.preventDefault(); }
-                    });
-                });
+            // ---- 防止输入框滚轮改变数值时触发页面滚动（可选） ----
+            document.querySelectorAll('.slider-group input.val, .space-values input[type="number"]').forEach(inp => {
+                inp.addEventListener('wheel', (e) => {
+                    e.stopPropagation(); // 防止冒泡到滑块
+                }, { passive: true });
             });
 
             // ============ 初始化 ============
